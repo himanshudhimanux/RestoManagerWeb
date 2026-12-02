@@ -121,7 +121,8 @@ export async function requestNotificationPermission() {
  */
 export async function showSystemNotification(title, { body = '', tag } = {}) {
   if (notificationPermission() !== 'granted' || document.visibilityState === 'visible') return;
-  const options = { body, tag, renotify: Boolean(tag), icon: '/favicon.svg' };
+  // data.url: the service worker opens / focuses this page when the notification is tapped.
+  const options = { body, tag, renotify: Boolean(tag), icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: window.location.href } };
   try {
     const registration = await navigator.serviceWorker?.getRegistration?.();
     if (registration) {

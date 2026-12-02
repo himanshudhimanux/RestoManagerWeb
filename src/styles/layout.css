@@ -5,6 +5,7 @@
 /* ---------- Admin shell ---------- */
 .rm-shell {
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .rm-sidebar {
@@ -117,6 +118,7 @@
   margin-left: var(--rm-sidebar-width);
   min-width: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   transition: margin-left 0.2s ease;
@@ -270,6 +272,7 @@
 /* ---------- Auth screens ---------- */
 .rm-auth {
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   grid-template-columns: 1fr;
   background: var(--rm-surface);

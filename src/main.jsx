@@ -14,6 +14,11 @@ import './styles/customer.css';
 import App from './App';
 import { AuthProvider } from './context/AuthContext';
 import { installAudioUnlock } from './utils/sound';
+import { initPwa } from './pwa/pwa';
+import OfflineBanner from './pwa/OfflineBanner';
+
+// Installable app: service worker (production only) and the install prompt.
+initPwa();
 
 // Browsers block sound until the first click/tap; unlock it then so live alerts can play.
 installAudioUnlock();
@@ -22,6 +27,7 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
+        <OfflineBanner />
         <App />
         <Toaster
           position="top-right"

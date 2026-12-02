@@ -27,6 +27,20 @@ Copy `.env.example` to `.env` if you need to override defaults:
 | `VITE_SOCKET_URL` | Socket.IO origin if different from the page (default: same origin) |
 | `VITE_SUPPORT_EMAIL` | Shown as "Help & Support" in the sidebar |
 
+## Installable app (PWA)
+
+The app can be installed on phones, tablets and desktops ("Install app" in the account menu or the kitchen
+display header; on iPhone/iPad: Share → Add to Home Screen). No extra packages are used:
+
+| File | Purpose |
+|---|---|
+| `public/manifest.webmanifest` | Name, colours, icons, shortcuts (Orders, Kitchen display, Billing) |
+| `public/sw.js` | Service worker: hashed assets cache-first, pages network-first with `offline.html` fallback, notification clicks. API and Socket.IO are never cached. Registered in production builds only. |
+| `public/_headers` | Netlify: `sw.js` and the manifest are never cached; assets are immutable |
+| `scripts/generate-icons.mjs` | Regenerates `public/icons/*.png` from the logo artwork (`node scripts/generate-icons.mjs`) |
+
+Requires HTTPS (or `localhost`). Test with `npm run build && npm run preview`, then Chrome DevTools → Application.
+
 ## Production
 
 Recommended: build this app and let the API serve `dist/` (`SERVE_CLIENT=true`, `CLIENT_DIST=<path to dist>`),

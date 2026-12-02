@@ -4,6 +4,7 @@ import { BellRing } from 'lucide-react';
 import { setCustomerToken, setSessionEndedHandler } from '../../api/customer.api';
 import { createSocket } from '../../realtime/socket';
 import { playAlert, showSystemNotification, vibrate } from '../../utils/sound';
+import { LAST_QR_KEY } from './customerResume';
 
 const CustomerContext = createContext(null);
 
@@ -56,6 +57,8 @@ export function CustomerProvider({ qrToken, children }) {
     (data) => {
       const saved = { ...data, expiresAt: Date.now() + data.expiresInSeconds * 1000 - 60000 };
       write(sessionKey(qrToken), saved);
+      // Lets an installed app (which opens at "/") return the diner to this table's menu.
+      write(LAST_QR_KEY, qrToken);
       setCustomerToken(saved.token);
       setSessionState(saved);
       setCart(read(cartKey(saved.sessionId)) || []);

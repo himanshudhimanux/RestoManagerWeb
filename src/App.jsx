@@ -4,6 +4,8 @@ import useAuth from './hooks/useAuth';
 import ProtectedRoute from './routes/ProtectedRoute';
 import GuestRoute from './routes/GuestRoute';
 import FullPageLoader from './components/common/FullPageLoader';
+import { isStandalone } from './pwa/pwa';
+import { resumableQrToken } from './features/customer/customerResume';
 import { ADMIN_PANEL_ROLES, KITCHEN_ROLES, PLATFORM_ROLES, ROLES, homePathForRole } from './utils/roles';
 
 // UX only; the API enforces the same rules.
@@ -47,7 +49,10 @@ const NotFoundPage = lazy(() => import('./features/common/NotFoundPage'));
 function HomeRedirect() {
   const { status, user } = useAuth();
   if (status === 'loading') return <FullPageLoader />;
-  return <Navigate to={status === 'authenticated' ? homePathForRole(user.role) : '/login'} replace />;
+  if (status === 'authenticated') return <Navigate to={homePathForRole(user.role)} replace />;
+  // A diner who installed the app from the QR menu goes back to their table's menu.
+  const qrToken = isStandalone() ? resumableQrToken() : null;
+  return <Navigate to={qrToken ? `/m/${qrToken}` : '/login'} replace />;
 }
 
 export default function App() {

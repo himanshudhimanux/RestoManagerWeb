@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { KeyRound, LogOut, Menu } from 'lucide-react';
 import { ROLE_LABELS, getInitials } from '../../utils/roles';
 import NotificationBell from './NotificationBell';
+import InstallAppButton from '../../pwa/InstallAppButton';
 
 function Breadcrumb({ items }) {
   return (
@@ -74,6 +75,7 @@ export default function AppHeader({
                 <KeyRound size={16} aria-hidden="true" /> Change password
               </Link>
             </li>
+            <li><InstallAppButton /></li>
             <li>
               <button type="button" className="dropdown-item text-danger" onClick={onLogout}>
                 <LogOut size={16} aria-hidden="true" /> Logout

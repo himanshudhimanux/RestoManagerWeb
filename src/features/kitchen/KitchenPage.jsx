@@ -14,6 +14,7 @@ import useFetch from '../../hooks/useFetch';
 import useAuth from '../../hooks/useAuth';
 import { orderApi } from '../../api/order.api';
 import { playAlert, playChime } from '../../utils/sound';
+import InstallAppButton from '../../pwa/InstallAppButton';
 import { formatTime, minutesSince } from '../../utils/time';
 import { getErrorMessage } from '../../utils/apiError';
 import { ROLES } from '../../utils/roles';
@@ -225,6 +226,7 @@ function KitchenBoard() {
           <button type="button" className="btn btn-light btn-icon" onClick={toggleSound} aria-pressed={soundOn} aria-label={soundOn ? 'Mute new order sound' : 'Turn on new order sound'}>
             {soundOn ? <Bell size={18} /> : <BellOff size={18} />}
           </button>
+          <InstallAppButton variant="icon" />
           <button type="button" className="btn btn-light btn-icon" onClick={toggleFullscreen} aria-label={fullscreen ? 'Exit full screen' : 'Full screen'}>
             {fullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
           </button>
