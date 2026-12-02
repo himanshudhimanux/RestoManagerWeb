@@ -13,6 +13,10 @@ import './styles/customer.css';
 
 import App from './App';
 import { AuthProvider } from './context/AuthContext';
+import { installAudioUnlock } from './utils/sound';
+
+// Browsers block sound until the first click/tap; unlock it then so live alerts can play.
+installAudioUnlock();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

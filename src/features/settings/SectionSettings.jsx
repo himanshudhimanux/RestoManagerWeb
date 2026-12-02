@@ -246,8 +246,8 @@ export function NotificationSettings({ settings, onSaved }) {
       onSubmit={(e) => { e.preventDefault(); save({ notifications }); }}
     >
       <SwitchInput
-        label="Play a sound for new orders"
-        description="Plays on the dashboard and kitchen display when a new order arrives."
+        label="Play a sound for new orders and bill requests"
+        description="Plays on the dashboard and kitchen display. Click &quot;Enable alerts&quot; in the bell once per device so the browser allows sound and desktop notifications."
         checked={notifications.newOrderSound}
         onChange={(newOrderSound) => setNotifications({ newOrderSound })}
         className="mb-0"

@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, FileDown, Receipt, Store } from 'lucide-react';
+import { CheckCircle2, CreditCard, FileDown, HandCoins, Receipt, Store } from 'lucide-react';
 import toast from 'react-hot-toast';
 import CustomerHeader from './components/CustomerHeader';
-import { useCustomer } from './CustomerContext';
+import { useCustomer, useCustomerEvent } from './CustomerContext';
 import PriceBreakdown from '../../components/common/PriceBreakdown';
 import FoodTypeBadge from '../../components/common/FoodTypeBadge';
 import EmptyState from '../../components/common/EmptyState';
@@ -12,7 +12,6 @@ import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import LoadingButton from '../../components/common/LoadingButton';
 import useFetch from '../../hooks/useFetch';
 import { customerApi } from '../../api/customer.api';
-import { createSocket } from '../../realtime/socket';
 import { formatINR } from '../../utils/money';
 import { saveBlob } from '../../utils/download';
 import loadScript from '../../utils/loadScript';
@@ -30,16 +29,23 @@ export default function CustomerBillPage() {
 
   // Live: payments taken at the counter, discounts, new orders at the table.
   const refresh = useCallback(() => customerApi.bill().then(setData).catch(() => {}), [setData]);
-  useEffect(() => {
-    const socket = createSocket('customer', () => session.token);
-    socket.on('bill:updated', refresh);
-    socket.on('order:updated', refresh);
-    socket.connect();
-    return () => {
-      socket.removeAllListeners();
-      socket.disconnect();
-    };
-  }, [session.token, refresh]);
+  useCustomerEvent('bill:updated', refresh);
+  useCustomerEvent('order:updated', refresh);
+  useCustomerEvent('connect', refresh);
+
+  const [requesting, setRequesting] = useState(null);
+  const requestBill = async (preference) => {
+    setRequesting(preference);
+    try {
+      setData(await customerApi.requestBill(preference));
+      toast.success(preference === 'table' ? "We'll bring the bill to your table." : 'Please pay at the counter. Your bill is ready.');
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+      refresh();
+    } finally {
+      setRequesting(null);
+    }
+  };
 
   const payOnline = async () => {
     setPaying(true);
@@ -142,12 +148,44 @@ export default function CustomerBillPage() {
                 </dl>
               )}
             </section>
-            {bill.payment.payAtCounterEnabled && bill.balance > 0 && (
-              <section className="rm-cust-card d-flex align-items-center gap-3">
-                <span className="rm-pay-icon" aria-hidden="true"><Store size={20} /></span>
-                <div>
-                  <div className="fw-semibold">{bill.payment.onlineEnabled ? 'Or pay at the counter' : 'Pay at the counter'}</div>
-                  <div className="rm-text-sm rm-text-muted">Cash or UPI with our staff.</div>
+            {bill.balance > 0 && (
+              <section className="rm-cust-card">
+                <h2 className="rm-card-title mb-1">How would you like to pay?</h2>
+                <p className="rm-text-sm rm-text-muted mb-3">
+                  {bill.payment.onlineEnabled
+                    ? 'Pay online now with UPI, card or net banking, or ask for the bill and pay our staff.'
+                    : 'Ask for the bill and pay our staff by cash or UPI.'}
+                </p>
+                {bill.billRequest && (
+                  <div className="alert alert-success py-2" role="status">
+                    <HandCoins size={18} className="flex-shrink-0 mt-1" aria-hidden="true" />
+                    <span>
+                      Bill requested.{' '}
+                      {bill.billRequest.preference === 'table'
+                        ? 'A staff member will bring it to your table.'
+                        : 'Please pay at the counter when you leave.'}
+                    </span>
+                  </div>
+                )}
+                <div className="d-grid gap-2">
+                  <LoadingButton
+                    className={`btn ${bill.billRequest?.preference === 'table' ? 'btn-success' : 'btn-light'}`}
+                    loading={requesting === 'table'}
+                    disabled={Boolean(requesting)}
+                    onClick={() => requestBill('table')}
+                  >
+                    <HandCoins size={18} aria-hidden="true" /> Bring the bill to my table
+                  </LoadingButton>
+                  {bill.payment.payAtCounterEnabled && (
+                    <LoadingButton
+                      className={`btn ${bill.billRequest?.preference === 'counter' ? 'btn-success' : 'btn-light'}`}
+                      loading={requesting === 'counter'}
+                      disabled={Boolean(requesting)}
+                      onClick={() => requestBill('counter')}
+                    >
+                      <Store size={18} aria-hidden="true" /> I&apos;ll pay at the counter
+                    </LoadingButton>
+                  )}
                 </div>
               </section>
             )}
@@ -171,7 +209,7 @@ export default function CustomerBillPage() {
         {hasOrders && bill.balance > 0 && bill.payment.onlineEnabled && (
           <div className="rm-cust-action">
             <LoadingButton className="btn btn-primary btn-lg w-100" loading={paying} loadingText="Opening payment..." onClick={payOnline}>
-              Pay {formatINR(bill.balance)} online
+              <CreditCard size={18} aria-hidden="true" /> Pay {formatINR(bill.balance)} online
             </LoadingButton>
           </div>
         )}
@@ -181,7 +219,7 @@ export default function CustomerBillPage() {
 
   return (
     <>
-      <CustomerHeader restaurant={session.restaurant} table={session.table} backTo={base} title="Your Bill" />
+      <CustomerHeader restaurant={session.restaurant} table={session.table} backTo={base} title="Your Bill" showBill={false} />
       {content}
     </>
   );

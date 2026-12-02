@@ -22,6 +22,7 @@ import { formatINR } from '../../utils/money';
 import { formatDateTime, timeAgo, toDateInput } from '../../utils/time';
 import { getErrorMessage } from '../../utils/apiError';
 import { BILLING_ADMIN_ROLES, METHOD_LABELS, paymentBadge } from './billingUi';
+import BillRequestBadge from '../../components/common/BillRequestBadge';
 
 function rangeFor(preset) {
   const today = new Date();
@@ -72,7 +73,10 @@ function OpenBillsTab() {
         <tbody>
           {data.map((b) => (
             <tr key={b.sessionId}>
-              <td className="rm-cell-title">{b.tableNumber}</td>
+              <td className="rm-cell-title">
+                {b.tableNumber}
+                {b.billRequest && <div className="mt-1"><BillRequestBadge request={b.billRequest} /></div>}
+              </td>
               <td className="rm-text-sm">{timeAgo(b.startedAt)} · {b.guestCount} guest{b.guestCount === 1 ? '' : 's'}</td>
               <td>{b.orderCount}</td>
               <td>{formatINR(b.grandTotal)}{b.hasDiscount && <span className="rm-badge rm-badge-primary ms-2">Discount</span>}</td>

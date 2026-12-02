@@ -1,6 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
+import { BellRing } from 'lucide-react';
 import { setCustomerToken, setSessionEndedHandler } from '../../api/customer.api';
+import { createSocket } from '../../realtime/socket';
+import { playAlert, showSystemNotification, vibrate } from '../../utils/sound';
 
 const CustomerContext = createContext(null);
 
@@ -75,6 +78,49 @@ export function CustomerProvider({ qrToken, children }) {
     return () => setSessionEndedHandler(null);
   }, [endSession]);
 
+  // One live connection for the whole customer app (order status, bill changes).
+  const [socket, setSocket] = useState(null);
+  const [connected, setConnected] = useState(false);
+  const token = session?.token;
+  useEffect(() => {
+    if (!token) return undefined;
+    const s = createSocket('customer', () => token);
+    s.on('connect', () => setConnected(true));
+    s.on('disconnect', () => setConnected(false));
+    s.connect();
+    setSocket(s);
+    return () => {
+      s.removeAllListeners();
+      s.disconnect();
+      setSocket(null);
+      setConnected(false);
+    };
+  }, [token]);
+
+  // "Your order is ready" alert, wherever the diner is in the app.
+  useEffect(() => {
+    if (!socket) return undefined;
+    const onUpdate = ({ orderId, orderNumber, status }) => {
+      const label = orderNumber ? `Order #${orderNumber}` : 'Your order';
+      if (status === 'ready') {
+        playAlert();
+        vibrate();
+        toast(`${label} is ready!`, {
+          id: `ready-${orderId}`,
+          duration: 12000,
+          icon: <BellRing size={20} color="#16A34A" aria-hidden="true" />,
+          style: { fontWeight: 600 },
+        });
+        showSystemNotification(`${label} is ready!`, { body: 'It will be served at your table shortly.', tag: `ready-${orderId}` });
+      } else if (status === 'cancelled') {
+        vibrate([200]);
+        toast.error(`${label} was cancelled by the restaurant.`, { id: `cancelled-${orderId}`, duration: 8000 });
+      }
+    };
+    socket.on('order:updated', onUpdate);
+    return () => socket.off('order:updated', onUpdate);
+  }, [socket]);
+
   const addToCart = useCallback((line) => {
     setCart((items) => {
       const key = lineKey(line);
@@ -121,10 +167,28 @@ export function CustomerProvider({ qrToken, children }) {
       clearCart,
       orderNote,
       setOrderNote,
+      socket,
+      connected,
     };
-  }, [qrToken, session, startSession, endSession, cart, addToCart, setQuantity, updateLine, clearCart, orderNote]);
+  }, [qrToken, session, startSession, endSession, cart, addToCart, setQuantity, updateLine, clearCart, orderNote, socket, connected]);
 
   return <CustomerContext.Provider value={value}>{children}</CustomerContext.Provider>;
+}
+
+/**
+ * Subscribes to a customer socket event while the component is mounted.
+ * 'connect' also fires after every reconnect: use it to re-sync data.
+ */
+export function useCustomerEvent(event, handler) {
+  const { socket } = useCustomer();
+  const handlerRef = useRef(handler);
+  handlerRef.current = handler;
+  useEffect(() => {
+    if (!socket) return undefined;
+    const listener = (...args) => handlerRef.current(...args);
+    socket.on(event, listener);
+    return () => socket.off(event, listener);
+  }, [socket, event]);
 }
 
 export function useCustomer() {

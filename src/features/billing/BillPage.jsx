@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, BadgePercent, CheckCircle2, DoorOpen, FileDown, Plus, Undo2, X } from 'lucide-react';
+import { ArrowLeft, BadgePercent, CheckCircle2, DoorOpen, FileDown, HandCoins, Plus, Undo2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import PageHeader from '../../components/common/PageHeader';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -19,7 +19,7 @@ import { useSocketEvent } from '../../realtime/RealtimeProvider';
 import { billingApi } from '../../api/billing.api';
 import { downloadFile } from '../../utils/download';
 import { formatINR } from '../../utils/money';
-import { formatDateTime, formatTime } from '../../utils/time';
+import { formatDateTime, formatTime, timeAgo } from '../../utils/time';
 import { getErrorMessage } from '../../utils/apiError';
 import { ORDER_STATUS_META, itemOptions } from '../orders/orderUi';
 import { BILLING_ADMIN_ROLES, METHOD_LABELS, paymentBadge } from './billingUi';
@@ -96,6 +96,17 @@ export default function BillPage() {
           )
         }
       />
+
+      {bill.session.billRequest && (
+        <div className="alert alert-success py-2" role="status">
+          <HandCoins size={18} className="flex-shrink-0 mt-1" aria-hidden="true" />
+          <span>
+            <strong>{bill.session.billRequest.customerName || 'A guest'} asked for the bill</strong>{' '}
+            {timeAgo(bill.session.billRequest.requestedAt)}:{' '}
+            {bill.session.billRequest.preference === 'table' ? 'bring the bill to the table.' : 'they will pay at the counter.'}
+          </span>
+        </div>
+      )}
 
       <div className="row g-4">
         <div className="col-12 col-xl-7">

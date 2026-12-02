@@ -45,6 +45,7 @@ export const customerApi = {
   orders: () => http.get('/orders').then((res) => data(res).orders),
   order: (id) => http.get(`/orders/${id}`).then((res) => data(res).order),
   bill: () => http.get('/bill').then((res) => data(res).bill),
+  requestBill: (preference) => http.post('/bill/request', { preference }).then((res) => data(res).bill),
   startPayment: () => http.post('/bill/pay').then((res) => data(res).checkout),
   verifyPayment: (payload) => http.post('/bill/pay/verify', payload).then((res) => data(res).bill),
   invoicePdf: (id) => http.get(`/invoices/${id}/pdf`, { responseType: 'blob' }).then((res) => res.data),

@@ -4,14 +4,14 @@ import { CheckCircle2, ReceiptText, Store } from 'lucide-react';
 import CustomerHeader from './components/CustomerHeader';
 import OrderTimeline from './components/OrderTimeline';
 import PriceBreakdown from '../../components/common/PriceBreakdown';
-import { useCustomer } from './CustomerContext';
+import { useCustomer, useCustomerEvent } from './CustomerContext';
+import ReadyAlertOptIn from './components/ReadyAlertOptIn';
 import FoodTypeBadge from '../../components/common/FoodTypeBadge';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import ErrorState from '../../components/common/ErrorState';
 import useFetch from '../../hooks/useFetch';
 import { customerApi } from '../../api/customer.api';
 import { formatINR } from '../../utils/money';
-import { createSocket } from '../../realtime/socket';
 
 const FINAL_STATUSES = ['served', 'completed', 'cancelled'];
 const STATUS_LABELS = {
@@ -54,7 +54,7 @@ function OrderItems({ items }) {
 export default function OrderStatusPage() {
   const { orderId } = useParams();
   const location = useLocation();
-  const { qrToken, session } = useCustomer();
+  const { qrToken, session, connected } = useCustomer();
   const [showConfirmation, setShowConfirmation] = useState(Boolean(location.state?.justPlaced));
   const { data: order, setData, loading, error, reload } = useFetch(() => customerApi.order(orderId), [orderId]);
 
@@ -62,22 +62,16 @@ export default function OrderStatusPage() {
 
   // Real-time status updates (Socket.IO). Re-syncs after every (re)connect, and a
   // slow poll remains as a safety net if the socket cannot connect (e.g. strict networks).
+  const refresh = () => customerApi.order(orderId).then(setData).catch(() => {});
+  useCustomerEvent('order:updated', (event) => event.orderId === orderId && refresh());
+  useCustomerEvent('connect', () => !isFinal && refresh());
   useEffect(() => {
-    if (isFinal) return undefined;
-    const refresh = () => customerApi.order(orderId).then(setData).catch(() => {});
-    const socket = createSocket('customer', () => session.token);
-    socket.on('order:updated', (event) => event.orderId === orderId && refresh());
-    socket.on('connect', refresh);
-    socket.connect();
+    if (isFinal || connected) return undefined;
     const fallback = setInterval(() => {
-      if (!socket.connected && document.visibilityState === 'visible') refresh();
+      if (document.visibilityState === 'visible') customerApi.order(orderId).then(setData).catch(() => {});
     }, FALLBACK_POLL_MS);
-    return () => {
-      clearInterval(fallback);
-      socket.removeAllListeners();
-      socket.disconnect();
-    };
-  }, [orderId, isFinal, session.token, setData]);
+    return () => clearInterval(fallback);
+  }, [orderId, isFinal, connected, setData]);
 
   const base = `/m/${qrToken}`;
 
@@ -105,10 +99,11 @@ export default function OrderStatusPage() {
         <section className="rm-cust-card d-flex align-items-center gap-3">
           <span className="rm-pay-icon" aria-hidden="true"><Store size={20} /></span>
           <div>
-            <div className="fw-semibold">Payment: Pay at the counter</div>
+            <div className="fw-semibold">Pay when you&apos;re done: online or at the counter</div>
             <div className="rm-text-sm rm-text-muted">Current status: {STATUS_LABELS[order.status] || order.status}</div>
           </div>
         </section>
+        <ReadyAlertOptIn />
         <div className="rm-cust-action">
           <button type="button" className="btn btn-primary btn-lg w-100" onClick={() => setShowConfirmation(false)}>
             Track Order
@@ -134,6 +129,7 @@ export default function OrderStatusPage() {
             <p className="rm-text-sm rm-text-muted mb-0 mt-3">This page updates automatically.</p>
           )}
         </section>
+        {!FINAL_STATUSES.includes(order.status) && order.status !== 'ready' && <ReadyAlertOptIn />}
         <section className="rm-cust-card">
           <h2 className="rm-card-title mb-2">Items</h2>
           <OrderItems items={order.items} />
@@ -142,7 +138,7 @@ export default function OrderStatusPage() {
         <section className="rm-cust-card">
           <h2 className="rm-card-title mb-3">Bill summary</h2>
           <PriceBreakdown pricing={order.pricing} />
-          <Link to={`${base}/bill`} className="btn btn-light w-100 mt-3">View table bill &amp; pay</Link>
+          <Link to={`${base}/bill`} className="btn btn-light w-100 mt-3">View bill · Pay online or ask for the bill</Link>
         </section>
         <div className="rm-cust-action d-flex gap-2">
           <Link to={`${base}/orders`} className="btn btn-light btn-lg flex-fill">

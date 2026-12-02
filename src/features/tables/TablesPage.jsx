@@ -31,6 +31,7 @@ import { Link } from 'react-router-dom';
 import useFetch from '../../hooks/useFetch';
 import useAuth from '../../hooks/useAuth';
 import { useSocketEvent } from '../../realtime/RealtimeProvider';
+import BillRequestBadge from '../../components/common/BillRequestBadge';
 import { tableApi } from '../../api/table.api';
 import { downloadFile } from '../../utils/download';
 import { getErrorMessage } from '../../utils/apiError';
@@ -282,6 +283,7 @@ export default function TablesPage() {
                   <TableStatus table={table} />
                 </div>
                 {table.session && <div className="rm-text-sm rm-text-muted">{sessionSummary(table.session)}</div>}
+                {table.session?.billRequest && <div><BillRequestBadge request={table.session.billRequest} /></div>}
                 <div className="d-flex flex-wrap gap-2 mt-auto">
                   {table.session && canBill && (
                     <Link to={`/admin/billing/sessions/${table.session._id}`} className="btn btn-light flex-fill">
@@ -323,7 +325,10 @@ export default function TablesPage() {
                       <td>{table.name || <span className="rm-text-muted">—</span>}</td>
                       <td>{table.capacity}</td>
                       <td><TableStatus table={table} /></td>
-                      <td className="rm-text-sm">{table.session ? sessionSummary(table.session) : <span className="rm-text-muted">—</span>}</td>
+                      <td className="rm-text-sm">
+                        {table.session ? sessionSummary(table.session) : <span className="rm-text-muted">—</span>}
+                        {table.session?.billRequest && <div className="mt-1"><BillRequestBadge request={table.session.billRequest} /></div>}
+                      </td>
                       <td>
                         <div className="d-flex justify-content-end gap-2">
                           {table.session && canBill && (

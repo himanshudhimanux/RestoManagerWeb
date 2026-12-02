@@ -13,7 +13,7 @@ import { RealtimeProvider, useSocketEvent } from '../../realtime/RealtimeProvide
 import useFetch from '../../hooks/useFetch';
 import useAuth from '../../hooks/useAuth';
 import { orderApi } from '../../api/order.api';
-import { playChime } from '../../utils/sound';
+import { playAlert, playChime } from '../../utils/sound';
 import { formatTime, minutesSince } from '../../utils/time';
 import { getErrorMessage } from '../../utils/apiError';
 import { ROLES } from '../../utils/roles';
@@ -148,7 +148,7 @@ function KitchenBoard() {
   useEffect(() => () => clearTimeout(refreshTimer.current), []);
 
   useSocketEvent('order:created', (event) => {
-    if (soundOn) playChime();
+    if (soundOn) playAlert();
     toast.success(`New order #${event.orderNumber} · Table ${event.tableNumber}`, { id: `new-${event.orderId}` });
     scheduleRefresh();
   });

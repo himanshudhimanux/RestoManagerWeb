@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ReceiptText, Search, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, ReceiptText, Search, ShoppingBag, Wallet } from 'lucide-react';
 import { useCustomer } from '../CustomerContext';
 import { imageUrl } from '../../../utils/image';
 
-/** Restaurant identity + table, with search / orders / cart shortcuts. */
-export default function CustomerHeader({ restaurant, table, backTo, title, onSearch, showOrders = true }) {
+/** Restaurant identity + table, with search / orders / bill / cart shortcuts. */
+export default function CustomerHeader({ restaurant, table, backTo, title, onSearch, showOrders = true, showBill = true }) {
   const { qrToken, itemCount } = useCustomer();
   const base = `/m/${qrToken}`;
 
@@ -33,6 +33,11 @@ export default function CustomerHeader({ restaurant, table, backTo, title, onSea
       {showOrders && (
         <Link to={`${base}/orders`} className="rm-cust-icon-btn" aria-label="My orders">
           <ReceiptText size={20} />
+        </Link>
+      )}
+      {showBill && (
+        <Link to={`${base}/bill`} className="rm-cust-icon-btn" aria-label="Bill and payment" title="Bill & pay">
+          <Wallet size={20} />
         </Link>
       )}
       <Link to={`${base}/cart`} className="rm-cust-icon-btn position-relative" aria-label={`Cart, ${itemCount} items`}>
